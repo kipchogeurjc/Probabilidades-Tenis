@@ -1,18 +1,35 @@
 import random
-import matplotlib.pyplot as plt
 
 NUM_SIMULATIONS = 10000
-PLAYER_PROBABILITY_COMMON = 0.5  # Se modifica en el barrido
-PLAYER_PROBABILITY_DECISIVE = 0.8  
+PLAYER_PROBABILITY_DECISIVE = 0.8  # Probabilidad en puntos decisivos
 
-def simulate_point():
-    return 'Player 1' if PLAYER_PROBABILITY > random.random() else 'Player 2'
+# Contador de puntos totales por partido [player1, player2]
+total_points = [0, 0]
+
+
+def simulate_point(is_decisive=False):
+    """Simula un punto; si is_decisive usa PLAYER_PROBABILITY_DECISIVE."""
+    global total_points
+    prob = PLAYER_PROBABILITY_DECISIVE if is_decisive else PLAYER_PROBABILITY_COMMON
+    if prob > random.random():
+        total_points[0] += 1
+        return 'Player 1'
+    else:
+        total_points[1] += 1
+        return 'Player 2'
 
 # --- TENIS ---
 def simulate_game_tennis():
     score = [0, 0]
     while True:
-        winner = simulate_point()
+        # Punto decisivo: si la suma de 1 punto a cualquiera de los jugadores
+        # haría que ese jugador ganara el juego inmediatamente
+        is_decisive = False
+        if (score[0] + 1 >= 4 and abs((score[0] + 1) - score[1]) >= 2) or \
+           (score[1] + 1 >= 4 and abs((score[1] + 1) - score[0]) >= 2):
+            is_decisive = True
+
+        winner = simulate_point(is_decisive)
         if winner == 'Player 1':
             score[0] += 1
         else:
@@ -23,7 +40,13 @@ def simulate_game_tennis():
 def simulate_tiebreak_tennis():
     points = [0, 0]
     while True:
-        winner = simulate_point()
+        # Punto decisivo en tiebreak: si sumando 1 punto a alguno se gana el tiebreak
+        is_decisive = False
+        if (points[0] + 1 >= 7 and abs((points[0] + 1) - points[1]) >= 2) or \
+           (points[1] + 1 >= 7 and abs((points[1] + 1) - points[0]) >= 2):
+            is_decisive = True
+
+        winner = simulate_point(is_decisive)
         if winner == 'Player 1':
             points[0] += 1
         else:
@@ -64,7 +87,13 @@ def simulate_match_tennis():
 def simulate_set_badminton():
     points = [0, 0]
     while True:
-        winner = simulate_point()
+        # Punto decisivo: si sumando 1 a alguno se ganaría el set (21 con diff>=2)
+        is_decisive = False
+        if (points[0] + 1 >= 21 and abs((points[0] + 1) - points[1]) >= 2) or \
+           (points[1] + 1 >= 21 and abs((points[1] + 1) - points[0]) >= 2):
+            is_decisive = True
+
+        winner = simulate_point(is_decisive)
         if winner == 'Player 1':
             points[0] += 1
         else:
@@ -89,7 +118,13 @@ def simulate_match_badminton():
 def simulate_set_pingpong():
     points = [0, 0]
     while True:
-        winner = simulate_point()
+        # Punto decisivo: si sumando 1 a alguno se ganaría el set (11 con diff>=2)
+        is_decisive = False
+        if (points[0] + 1 >= 11 and abs((points[0] + 1) - points[1]) >= 2) or \
+           (points[1] + 1 >= 11 and abs((points[1] + 1) - points[0]) >= 2):
+            is_decisive = True
+
+        winner = simulate_point(is_decisive)
         if winner == 'Player 1':
             points[0] += 1
         else:
@@ -109,35 +144,128 @@ def simulate_match_pingpong():
 
 # --- MAIN ---
 def main():
-    global PLAYER_PROBABILITY
+    global PLAYER_PROBABILITY_COMMON, total_points
     probs = []
     win_tennis = []
     win_badminton = []
     win_pingpong = []
+    paradox_tennis = []
+    paradox_badminton = []
+    paradox_pingpong = []
+    # Guardar cuentas brutas por probabilidad (no %)
+    paradox_tennis_counts = []
+    paradox_badminton_counts = []
+    paradox_pingpong_counts = []
+    # Acumuladores para calcular la media de la paradoja en todo el barrido
+    tennis_paradox_total = 0
+    badminton_paradox_total = 0
+    pingpong_paradox_total = 0
 
     for i in range(21):  # 0.40, 0.41, ..., 0.60
         prob = round(0.4 + 0.01 * i, 2)
-        PLAYER_PROBABILITY = prob
+        PLAYER_PROBABILITY_COMMON = prob
 
-        tennis_wins = sum(1 for _ in range(NUM_SIMULATIONS) if simulate_match_tennis() == 'Player 1')
-        badminton_wins = sum(1 for _ in range(NUM_SIMULATIONS) if simulate_match_badminton() == 'Player 1')
-        pingpong_wins = sum(1 for _ in range(NUM_SIMULATIONS) if simulate_match_pingpong() == 'Player 1')
+        tennis_wins = 0
+        badminton_wins = 0
+        pingpong_wins = 0
+        tennis_paradox = 0
+        badminton_paradox = 0
+        pingpong_paradox = 0
+
+        # TENIS
+        for _ in range(NUM_SIMULATIONS):
+            total_points = [0, 0]
+            winner = simulate_match_tennis()
+            if winner == 'Player 1':
+                tennis_wins += 1
+                if total_points[0] < total_points[1]:
+                    tennis_paradox += 1
+            else:
+                if total_points[0] > total_points[1]:
+                    tennis_paradox += 1
+
+        # BADMINTON
+        for _ in range(NUM_SIMULATIONS):
+            total_points = [0, 0]
+            winner = simulate_match_badminton()
+            if winner == 'Player 1':
+                badminton_wins += 1
+                if total_points[0] < total_points[1]:
+                    badminton_paradox += 1
+            else:
+                if total_points[0] > total_points[1]:
+                    badminton_paradox += 1
+
+        # PING PONG
+        for _ in range(NUM_SIMULATIONS):
+            total_points = [0, 0]
+            winner = simulate_match_pingpong()
+            if winner == 'Player 1':
+                pingpong_wins += 1
+                if total_points[0] < total_points[1]:
+                    pingpong_paradox += 1
+            else:
+                if total_points[0] > total_points[1]:
+                    pingpong_paradox += 1
 
         probs.append(prob)
         win_tennis.append(100 * tennis_wins / NUM_SIMULATIONS)
         win_badminton.append(100 * badminton_wins / NUM_SIMULATIONS)
         win_pingpong.append(100 * pingpong_wins / NUM_SIMULATIONS)
+        paradox_tennis.append(100 * tennis_paradox / NUM_SIMULATIONS)
+        paradox_badminton.append(100 * badminton_paradox / NUM_SIMULATIONS)
+        paradox_pingpong.append(100 * pingpong_paradox / NUM_SIMULATIONS)
+        paradox_tennis_counts.append(tennis_paradox)
+        paradox_badminton_counts.append(badminton_paradox)
+        paradox_pingpong_counts.append(pingpong_paradox)
 
-        print(f"{prob:.2f} | Tenis: {win_tennis[-1]:.2f}% | Badminton: {win_badminton[-1]:.2f}% | Ping Pong: {win_pingpong[-1]:.2f}%")
+        # Actualizar acumuladores (contando partidos, no porcentajes)
+        tennis_paradox_total += tennis_paradox
+        badminton_paradox_total += badminton_paradox
+        pingpong_paradox_total += pingpong_paradox
 
-    plt.plot(probs, win_tennis, marker='o', label='Tenis')
-    plt.plot(probs, win_badminton, marker='s', label='Bádminton')
-    plt.plot(probs, win_pingpong, marker='^', label='Ping Pong')
-    plt.xlabel('Probabilidad de ganar un punto (Jugador 1)')
-    plt.ylabel('% Victorias Jugador 1')
-    plt.title('Probabilidad vs % Victorias Jugador 1')
-    plt.legend()
-    plt.grid(True)
-    plt.show()
+        print(f"{prob:.2f} | Tenis: {win_tennis[-1]:.2f}% (Paradoja: {paradox_tennis[-1]:.2f}%) | "
+              f"Badminton: {win_badminton[-1]:.2f}% (Paradoja: {paradox_badminton[-1]:.2f}%) | "
+              f"Ping Pong: {win_pingpong[-1]:.2f}% (Paradoja: {paradox_pingpong[-1]:.2f}%)")
 
-main()
+    # Estadísticas globales: media (%) de partidos paradójicos a lo largo del barrido
+    n_probs = len(probs)
+    total_matches = NUM_SIMULATIONS * n_probs
+    tennis_paradox_mean = 100 * tennis_paradox_total / total_matches
+    badminton_paradox_mean = 100 * badminton_paradox_total / total_matches
+    pingpong_paradox_mean = 100 * pingpong_paradox_total / total_matches
+
+    print('\n----- Estadísticas globales de la paradoja -----')
+    print(f'Tenis: {tennis_paradox_total} partidos paradójicos de {total_matches} -> {tennis_paradox_mean:.3f}%')
+    print(f'Bádminton: {badminton_paradox_total} partidos paradójicos de {total_matches} -> {badminton_paradox_mean:.3f}%')
+    print(f'Ping Pong: {pingpong_paradox_total} partidos paradójicos de {total_matches} -> {pingpong_paradox_mean:.3f}%')
+
+    # Calcular la probabilidad media (ponderada por número de partidos paradójicos)
+    def weighted_mean_prob(probs_list, counts_list, total_count):
+        if total_count == 0:
+            return None
+        return sum(p * c for p, c in zip(probs_list, counts_list)) / total_count
+
+    tennis_mean_prob = weighted_mean_prob(probs, paradox_tennis_counts, tennis_paradox_total)
+    badminton_mean_prob = weighted_mean_prob(probs, paradox_badminton_counts, badminton_paradox_total)
+    pingpong_mean_prob = weighted_mean_prob(probs, paradox_pingpong_counts, pingpong_paradox_total)
+
+    print('\nProbabilidad media (ponderada) en la que ocurre la paradoja:')
+    if tennis_mean_prob is not None:
+        print(f'  Tenis: {tennis_mean_prob:.3f}')
+    else:
+        print('  Tenis: -- (no ocurrieron partidos paradójicos)')
+    if badminton_mean_prob is not None:
+        print(f'  Bádminton: {badminton_mean_prob:.3f}')
+    else:
+        print('  Bádminton: --')
+    if pingpong_mean_prob is not None:
+        print(f'  Ping Pong: {pingpong_mean_prob:.3f}')
+    else:
+        print('  Ping Pong: --')
+
+    # (Se eliminaron las rutinas de graficado: este script solo imprime resultados.)
+
+
+if __name__ == '__main__':
+    main()

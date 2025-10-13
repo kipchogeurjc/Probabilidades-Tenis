@@ -34,3 +34,11 @@ Ejecuta el script `probabilidad_tenis.py` para generar la simulación y la gráf
 - **Ping Pong**: Mejor de 5 juegos, con reglas de puntos.
 
 Puedes modificar la probabilidad inicial o el número de simulaciones para experimentar con diferentes escenarios.
+
+## La paradoja: ganar un partido perdiendo más puntos
+
+Descripción breve:
+
+En algunos deportes de raqueta (y en particular en tenis) es posible ganar el partido aunque en el total de puntos el ganador haya anotado menos que el perdedor. Esto ocurre porque la competición tiene una estructura jerárquica (puntos → juegos → sets → partido) y además hay "puntos decisivos": momentos en los que un solo punto puede cerrar un juego o un set. Si un jugador es especialmente efectivo en esos puntos decisivos pero menos efectivo en puntos "normales", puede ganar los momentos clave y por tanto el partido, aun acumulando menos puntos en total.
+
+(por revisar código y resultados)
